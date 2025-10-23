@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inversiones BOHEME</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .tab-active {
+            border-bottom: 2px solid #4f46e5;
+            color: #4f46e5;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Inversiones BOHEME</h1>
+                    <p class="text-sm text-gray-600">Variedades, Víveres, Papelería</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Current Date Display -->
+                    <div id="current-date-display" class="px-3 py-1 bg-blue-100 text-blue-800 rounded-md">
+                        Fecha: <span id="current-date-value"></span>
+                    </div>
+                    <div id="dolar-display" class="px-3 py-1 bg-green-100 text-green-800 rounded-md flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="dolar-value">Cargando...</span>
+                    </div>
+                    <button id="refresh-dolar" class="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex border-b border-gray-200">
+                <button id="tab-productos" class="px-4 py-2 font-medium tab-active">Productos</button>
+                <button id="tab-ventas" class="px-4 py-2 font-medium text-gray-500">Ventas</button>
+                <button id="tab-inventario" class="px-4 py-2 font-medium text-gray-500">Inventario</button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <!-- Productos Tab -->
+            <div id="content-productos" class="fade-in">
+                <div class="flex justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Lista de Productos</h2>
+                    <button id="add-product-btn" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                        Agregar Producto
+                    </button>
+                </div>
+
+                <!-- Search and Filter -->
+                <div class="flex flex-col md:flex-row gap-4 mb-4">
+                    <div class="relative flex-grow">
+                        <input id="search-product" type="text" placeholder="Buscar productos..." class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 absolute right-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <select id="category-filter" class="px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Todas las categorías</option>
+                        <option value="Víveres">Víveres</option>
+                        <option value="Variedades">Variedades</option>
+                        <option value="Papelería">Papelería</option>
+                        <option value="Bebidas">Bebidas</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+
+                <!-- Products Table -->
+                <div class="bg-white shadow overflow-hidden rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio ($)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio (Bs)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoría</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Products will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ventas Tab (Hidden by default) -->
+            <div id="content-ventas" class="hidden fade-in">
+                <div class="flex justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Registro de Ventas</h2>
+                    <div class="flex space-x-2">
+                        <div class="dropdown relative">
+                            <button id="reports-dropdown" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Reportes
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div id="reports-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg z-10">
+                                <div class="py-1">
+                                    <button id="daily-report-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        Reporte del día
+                                    </button>
+                                    <button id="monthly-report-btn" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                        </svg>
+                                        Reporte del mes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="new-sale-btn" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                            Nueva Venta
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white shadow overflow-hidden rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total ($)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total (Bs)</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Sales will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Inventario Tab (Hidden by default) -->
+            <div id="content-inventario" class="hidden fade-in">
+                <div class="flex justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Inventario por Categorías</h2>
+                    <button id="add-inventory-btn" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                        Agregar Inventario
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                    <!-- Inventory cards will be loaded here -->
+                </div>
+                
+                <div id="inventory-details" class="bg-white shadow overflow-hidden rounded-lg">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 id="inventory-category-title" class="text-lg font-medium text-gray-900">Selecciona una categoría</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producto</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio ($)</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio (Bs)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Inventory items will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <h3 id="product-modal-title" class="text-xl font-bold text-gray-800 mb-4">Agregar Producto</h3>
+            <form id="product-form" class="space-y-4">
+                <input type="hidden" id="product-id">
+                <div>
+                    <label for="product-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                    <input type="text" id="product-name" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label for="product-price" class="block text-sm font-medium text-gray-700 mb-1">Precio ($)</label>
+                    <input type="number" id="product-price" min="0" step="0.01" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label for="product-category" class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                    <select id="product-category" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="Víveres">Víveres</option>
+                        <option value="Variedades">Variedades</option>
+                        <option value="Papelería">Papelería</option>
+                        <option value="Bebidas">Bebidas</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="product-stock" class="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+                    <input type="number" id="product-stock" min="0" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancel-product" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Inventory Modal -->
+    <div id="inventory-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Agregar Inventario</h3>
+            <form id="inventory-form" class="space-y-4">
+                <div>
+                    <label for="inventory-product" class="block text-sm font-medium text-gray-700 mb-1">Producto</label>
+                    <select id="inventory-product" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <!-- Products will be loaded here -->
+                    </select>
+                </div>
+                <div>
+                    <label for="inventory-quantity" class="block text-sm font-medium text-gray-700 mb-1">Cantidad a agregar</label>
+                    <input type="number" id="inventory-quantity" min="1" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancel-inventory" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                        Agregar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Sale Modal -->
+    <div id="sale-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-2xl w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Nueva Venta</h3>
+            <form id="sale-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Productos</label>
+                    <div id="sale-products" class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <select class="sale-product-select flex-grow px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <!-- Products will be loaded here -->
+                            </select>
+                            <input type="number" min="1" value="1" class="sale-product-quantity w-20 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <button type="button" class="remove-product-btn p-2 text-red-500 hover:text-red-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="add-product-row" class="mt-2 px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300">
+                        + Agregar producto
+                    </button>
+                </div>
+                
+                <div class="flex justify-between pt-4 border-t border-gray-200">
+                    <div>
+                        <p class="text-sm font-medium text-gray-700">Total: <span id="sale-total-usd" class="font-bold">$0.00</span></p>
+                        <p class="text-sm font-medium text-gray-700">Total en Bs: <span id="sale-total-bs" class="font-bold">Bs 0.00</span></p>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="button" id="cancel-sale" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                            Completar Venta
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Confirmar eliminación</h3>
+            <p id="delete-message" class="text-gray-600 mb-6">¿Estás seguro de que deseas eliminar este elemento?</p>
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-delete" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+                    Cancelar
+                </button>
+                <button id="confirm-delete" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 px-4 py-2 bg-green-500 text-white rounded-md shadow-lg z-50 hidden">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // Global variables
+        let dolarRate = 0;
+        let products = JSON.parse(localStorage.getItem('products')) || [
+            { id: 1, name: 'Harina Pan', price: 1.99, category: 'Víveres', stock: 20 },
+            { id: 2, name: 'Cigarrillos', price: 3.50, category: 'Variedades', stock: 30 },
+            { id: 3, name: 'Cuaderno', price: 1.25, category: 'Papelería', stock: 15 },
+            { id: 4, name: 'Refresco', price: 0.99, category: 'Bebidas', stock: 24 },
+            { id: 5, name: 'Arroz', price: 1.50, category: 'Víveres', stock: 18 }
+        ];
+        let sales = JSON.parse(localStorage.getItem('sales')) || [
+            { 
+                id: 1, 
+                date: '2023-05-15', 
+                items: [
+                    { productId: 1, quantity: 2, price: 1.99 },
+                    { productId: 3, quantity: 1, price: 1.25 }
+                ],
+                totalUSD: 5.23
+            }
+        ];
+        let currentItemToDelete = null;
+        let deleteType = '';
+        let selectedCategory = '';
+
+        // Helper function to get current date in YYYY-MM-DD format
+        function getCurrentDate() {
+            // Force the date to be 2023-05-31 (31 de mayo de 2023)
+            return '2023-05-31';
+            
+            /* Original code - commented out to force the date
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+            */
+        }
+
+        // Helper function to format date for display
+        function formatDateForDisplay(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-ES', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        // Update current date display
+        function updateCurrentDateDisplay() {
+            const currentDate = getCurrentDate();
+            document.getElementById('current-date-value').textContent = formatDateForDisplay(currentDate);
+        }
+
+        // DOM Elements
+        const tabButtons = {
+            productos: document.getElementById('tab-productos'),
+            ventas: document.getElementById('tab-ventas'),
+            inventario: document.getElementById('tab-inventario')
+        };
+        
+        const tabContents = {
+            productos: document.getElementById('content-productos'),
+            ventas: document.getElementById('content-ventas'),
+            inventario: document.getElementById('content-inventario')
+        };
+
+        // Fetch Dollar Rate
+        async function fetchDolarRate() {
+            try {
+                // Using a CORS proxy to access the BCV website
+                const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+                const data = await response.json();
+                
+                // This API doesn't have VES (Venezuelan Bolivar), so we'll use a fallback value
+                // In a real app, you'd want to use a more specific API for Venezuelan Bolivar
+                dolarRate = data.rates.VES || 36.5; // Fallback value
+                
+                // Try another source if the first one fails
+                if (!dolarRate) {
+                    const backupResponse = await fetch('https://api.exchangerate.host/latest?base=USD&symbols=VES');
+                    const backupData = await backupResponse.json();
+                    dolarRate = backupData.rates.VES || 36.5;
+                }
+                
+                document.getElementById('dolar-value').textContent = `1 USD = ${dolarRate.toFixed(2)} Bs`;
+                
+                // Update all BS prices in the UI
+                updateAllBsPrices();
+                
+                // Save to localStorage
+                localStorage.setItem('dolarRate', dolarRate);
+                localStorage.setItem('dolarLastUpdate', new Date().toISOString());
+                
+                showToast('Tasa del dólar actualizada correctamente');
+            } catch (error) {
+                console.error('Error fetching dollar rate:', error);
+                // Use stored rate or fallback
+                dolarRate = parseFloat(localStorage.getItem('dolarRate')) || 36.5;
+                document.getElementById('dolar-value').textContent = `1 USD = ${dolarRate.toFixed(2)} Bs (offline)`;
+                showToast('Error al actualizar la tasa del dólar', 'error');
+            }
+        }
+
+        // Update all BS prices in the UI
+        function updateAllBsPrices() {
+            // Update products table
+            renderProductsTable();
+            
+            // Update sales table
+            renderSalesTable();
+            
+            // Update inventory view
+            renderInventoryCards();
+            if (selectedCategory) {
+                renderInventoryDetails(selectedCategory);
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            // Reset all tabs
+            Object.keys(tabButtons).forEach(tab => {
+                tabButtons[tab].classList.remove('tab-active');
+                tabButtons[tab].classList.add('text-gray-500');
+                tabContents[tab].classList.add('hidden');
+            });
+            
+            // Activate selected tab
+            tabButtons[tabName].classList.add('tab-active');
+            tabButtons[tabName].classList.remove('text-gray-500');
+            tabContents[tabName].classList.remove('hidden');
+            
+            // Special handling for inventory tab
+            if (tabName === 'inventario') {
+                renderInventoryCards();
+            }
+        }
+
+        // Render Products Table
+        function renderProductsTable(filterCategory = '', searchTerm = '') {
+            const tableBody = document.getElementById('products-table-body');
+            tableBody.innerHTML = '';
+            
+            let filteredProducts = products;
+            
+            // Apply category filter
+            if (filterCategory) {
+                filteredProducts = filteredProducts.filter(p => p.category === filterCategory);
+            }
+            
+            // Apply search filter
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                filteredProducts = filteredProducts.filter(p => 
+                    p.name.toLowerCase().includes(term) || 
+                    p.category.toLowerCase().includes(term)
+                );
+            }
+            
+            filteredProducts.forEach(product => {
+                const row = document.createElement('tr');
+                const bsPrice = (product.price * dolarRate).toFixed(2);
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${product.name}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$${product.price.toFixed(2)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Bs ${bsPrice}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                            ${product.category}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${product.stock}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3 edit-product" data-id="${product.id}">Editar</button>
+                        <button class="text-red-600 hover:text-red-900 delete-product" data-id="${product.id}">Eliminar</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners to edit and delete buttons
+            document.querySelectorAll('.edit-product').forEach(btn => {
+                btn.addEventListener('click', () => editProduct(parseInt(btn.dataset.id)));
+            });
+            
+            document.querySelectorAll('.delete-product').forEach(btn => {
+                btn.addEventListener('click', () => showDeleteConfirmation('product', parseInt(btn.dataset.id)));
+            });
+        }
+
+        // Render Sales Table
+        function renderSalesTable() {
+            const tableBody = document.getElementById('sales-table-body');
+            tableBody.innerHTML = '';
+            
+            // Sort sales by date (newest first)
+            const sortedSales = [...sales].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedSales.forEach(sale => {
+                const row = document.createElement('tr');
+                
+                // Format date
+                const formattedDate = formatDateForDisplay(sale.date);
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${formattedDate}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$${sale.totalUSD.toFixed(2)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Bs ${(sale.totalUSD * dolarRate).toFixed(2)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3 view-sale" data-id="${sale.id}">Ver</button>
+                        <button class="text-red-600 hover:text-red-900 delete-sale" data-id="${sale.id}">Eliminar</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners
+            document.querySelectorAll('.view-sale').forEach(btn => {
+                btn.addEventListener('click', () => viewSale(parseInt(btn.dataset.id)));
+            });
+            
+            document.querySelectorAll('.delete-sale').forEach(btn => {
+                btn.addEventListener('click', () => showDeleteConfirmation('sale', parseInt(btn.dataset.id)));
+            });
+        }
+
+        // Render Inventory Cards
+        function renderInventoryCards() {
+            const container = document.querySelector('#content-inventario .grid');
+            container.innerHTML = '';
+            
+            // Get unique categories
+            const categories = [...new Set(products.map(p => p.category))];
+            
+            // Create a card for each category
+            categories.forEach(category => {
+                const productsInCategory = products.filter(p => p.category === category);
+                const totalItems = productsInCategory.reduce((sum, p) => sum + p.stock, 0);
+                const totalValue = productsInCategory.reduce((sum, p) => sum + (p.price * p.stock), 0);
+                
+                // Choose a color based on category
+                let bgColor, textColor;
+                switch(category) {
+                    case 'Víveres':
+                        bgColor = 'bg-green-100';
+                        textColor = 'text-green-800';
+                        break;
+                    case 'Variedades':
+                        bgColor = 'bg-blue-100';
+                        textColor = 'text-blue-800';
+                        break;
+                    case 'Papelería':
+                        bgColor = 'bg-yellow-100';
+                        textColor = 'text-yellow-800';
+                        break;
+                    case 'Bebidas':
+                        bgColor = 'bg-purple-100';
+                        textColor = 'text-purple-800';
+                        break;
+                    default:
+                        bgColor = 'bg-gray-100';
+                        textColor = 'text-gray-800';
+                }
+                
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-lg shadow overflow-hidden hover:shadow-md transition-shadow cursor-pointer`;
+                card.dataset.category = category;
+                
+                card.innerHTML = `
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-lg font-semibold text-gray-800">${category}</h3>
+                            <span class="px-2 py-1 ${bgColor} ${textColor} rounded-full text-xs font-medium">
+                                ${productsInCategory.length} productos
+                            </span>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Total de unidades:</span>
+                                <span class="text-sm font-medium">${totalItems}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Valor del inventario:</span>
+                                <span class="text-sm font-medium">$${totalValue.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Valor en Bs:</span>
+                                <span class="text-sm font-medium">Bs ${(totalValue * dolarRate).toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 py-3 bg-gray-50 text-center">
+                        <button class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                            Ver detalles
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+                
+                // Add click event
+                card.addEventListener('click', () => {
+                    selectedCategory = category;
+                    renderInventoryDetails(category);
+                });
+            });
+        }
+
+        // Render Inventory Details
+        function renderInventoryDetails(category) {
+            const titleElement = document.getElementById('inventory-category-title');
+            const tableBody = document.getElementById('inventory-table-body');
+            
+            titleElement.textContent = `Inventario: ${category}`;
+            tableBody.innerHTML = '';
+            
+            const productsInCategory = products.filter(p => p.category === category);
+            
+            productsInCategory.forEach(product => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${product.name}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${product.stock}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$${product.price.toFixed(2)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Bs ${(product.price * dolarRate).toFixed(2)}</div>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Product Modal Functions
+        function showProductModal(isEdit = false) {
+            const modal = document.getElementById('product-modal');
+            const title = document.getElementById('product-modal-title');
+            
+            title.textContent = isEdit ? 'Editar Producto' : 'Agregar Producto';
+            modal.classList.remove('hidden');
+        }
+
+        function hideProductModal() {
+            const modal = document.getElementById('product-modal');
+            const form = document.getElementById('product-form');
+            
+            modal.classList.add('hidden');
+            form.reset();
+        }
+
+        function editProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            
+            document.getElementById('product-id').value = product.id;
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('product-price').value = product.price;
+            document.getElementById('product-category').value = product.category;
+            document.getElementById('product-stock').value = product.stock;
+            
+            showProductModal(true);
+        }
+
+        // Inventory Modal Functions
+        function showInventoryModal() {
+            const modal = document.getElementById('inventory-modal');
+            const productSelect = document.getElementById('inventory-product');
+            
+            // Clear previous options
+            productSelect.innerHTML = '';
+            
+            // Add products to select
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.id;
+                option.textContent = `${product.name} (${product.category}) - Stock actual: ${product.stock}`;
+                productSelect.appendChild(option);
+            });
+            
+            modal.classList.remove('hidden');
+        }
+
+        function hideInventoryModal() {
+            const modal = document.getElementById('inventory-modal');
+            const form = document.getElementById('inventory-form');
+            
+            modal.classList.add('hidden');
+            form.reset();
+        }
+
+        // Sale Modal Functions
+        function showSaleModal() {
+            const modal = document.getElementById('sale-modal');
+            
+            // Reset product rows
+            const productsContainer = document.getElementById('sale-products');
+            productsContainer.innerHTML = '';
+            
+            // Add first product row
+            addProductRow();
+            
+            modal.classList.remove('hidden');
+        }
+
+        function hideSaleModal() {
+            const modal = document.getElementById('sale-modal');
+            modal.classList.add('hidden');
+        }
+
+        function addProductRow() {
+            const container = document.getElementById('sale-products');
+            const row = document.createElement('div');
+            row.className = 'flex items-center space-x-2';
+            
+            row.innerHTML = `
+                <select class="sale-product-select flex-grow px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    ${products.map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} - $${p.price.toFixed(2)} (${p.stock} disponibles)</option>`).join('')}
+                </select>
+                <input type="number" min="1" value="1" class="sale-product-quantity w-20 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <button type="button" class="remove-product-btn p-2 text-red-500 hover:text-red-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            `;
+            
+            container.appendChild(row);
+            
+            // Add event listeners
+            row.querySelector('.remove-product-btn').addEventListener('click', function() {
+                if (container.children.length > 1) {
+                    container.removeChild(row);
+                    updateSaleTotal();
+                }
+            });
+            
+            row.querySelector('.sale-product-select').addEventListener('change', updateSaleTotal);
+            row.querySelector('.sale-product-quantity').addEventListener('input', updateSaleTotal);
+            
+            updateSaleTotal();
+        }
+
+        function updateSaleTotal() {
+            const productSelects = document.querySelectorAll('.sale-product-select');
+            const quantities = document.querySelectorAll('.sale-product-quantity');
+            
+            let total = 0;
+            
+            for (let i = 0; i < productSelects.length; i++) {
+                const selectedOption = productSelects[i].options[productSelects[i].selectedIndex];
+                const price = parseFloat(selectedOption.dataset.price);
+                const quantity = parseInt(quantities[i].value) || 0;
+                
+                total += price * quantity;
+            }
+            
+            document.getElementById('sale-total-usd').textContent = `$${total.toFixed(2)}`;
+            document.getElementById('sale-total-bs').textContent = `Bs ${(total * dolarRate).toFixed(2)}`;
+        }
+
+        // Delete Confirmation Functions
+        function showDeleteConfirmation(type, id) {
+            const modal = document.getElementById('delete-modal');
+            const message = document.getElementById('delete-message');
+            
+            deleteType = type;
+            currentItemToDelete = id;
+            
+            switch (type) {
+                case 'product':
+                    const product = products.find(p => p.id === id);
+                    message.textContent = `¿Estás seguro de que deseas eliminar el producto "${product.name}"?`;
+                    break;
+                case 'sale':
+                    message.textContent = `¿Estás seguro de que deseas eliminar esta venta?`;
+                    break;
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        function hideDeleteModal() {
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            currentItemToDelete = null;
+            deleteType = '';
+        }
+
+        function deleteItem() {
+            if (!currentItemToDelete || !deleteType) return;
+            
+            switch (deleteType) {
+                case 'product':
+                    products = products.filter(p => p.id !== currentItemToDelete);
+                    localStorage.setItem('products', JSON.stringify(products));
+                    renderProductsTable();
+                    showToast('Producto eliminado correctamente');
+                    break;
+                case 'sale':
+                    sales = sales.filter(s => s.id !== currentItemToDelete);
+                    localStorage.setItem('sales', JSON.stringify(sales));
+                    renderSalesTable();
+                    showToast('Venta eliminada correctamente');
+                    break;
+            }
+            
+            hideDeleteModal();
+        }
+
+        // Toast Notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toast.className = 'fixed bottom-4 right-4 px-4 py-2 rounded-md shadow-lg z-50';
+            toast.classList.add(type === 'success' ? 'bg-green-500' : 'bg-red-500');
+            toast.classList.remove('hidden');
+            
+            toastMessage.textContent = message;
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // View Sale Details
+        function viewSale(id) {
+            const sale = sales.find(s => s.id === id);
+            if (!sale) return;
+            
+            let detailsHTML = `<div class="p-4 bg-gray-50 rounded-lg mb-4">
+                <h4 class="font-medium text-gray-800 mb-2">Detalles de la venta #${sale.id}</h4>
+                <p class="text-sm text-gray-600">Fecha: ${formatDateForDisplay(sale.date)}</p>
+                <p class="text-sm text-gray-600">Total: $${sale.totalUSD.toFixed(2)} (Bs ${(sale.totalUSD * dolarRate).toFixed(2)})</p>
+                <h5 class="font-medium text-gray-700 mt-3 mb-2">Productos:</h5>
+                <ul class="space-y-1">`;
+            
+            sale.items.forEach(item => {
+                const product = products.find(p => p.id === item.productId) || { name: 'Producto eliminado' };
+                detailsHTML += `<li class="text-sm">
+                    ${product.name} - ${item.quantity} x $${item.price.toFixed(2)} = $${(item.quantity * item.price).toFixed(2)}
+                </li>`;
+            });
+            
+            detailsHTML += `</ul></div>`;
+            
+            // Show in a toast-like notification but larger
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-1/4 left-1/2 transform -translate-x-1/2 bg-white rounded-lg shadow-xl p-6 max-w-lg w-full mx-4 z-50';
+            toast.innerHTML = `
+                ${detailsHTML}
+                <div class="flex justify-end mt-4">
+                    <button class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                        Cerrar
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // Add close button functionality
+            toast.querySelector('button').addEventListener('click', () => {
+                document.body.removeChild(toast);
+            });
+            
+            // Auto close after 10 seconds
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    document.body.removeChild(toast);
+                }
+            }, 10000);
+        }
+
+        // Reports Dropdown Toggle
+        function toggleReportsMenu() {
+            const menu = document.getElementById('reports-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Generate Daily Sales Report
+        function generateDailyReport() {
+            // Get today's date
+            const today = getCurrentDate();
+            
+            // Filter sales for today
+            const todaySales = sales.filter(sale => sale.date === today);
+            
+            if (todaySales.length === 0) {
+                showToast('No hay ventas registradas para hoy', 'error');
+                return;
+            }
+            
+            generateSalesReport(todaySales, 'diario');
+        }
+
+        // Generate Monthly Sales Report
+        function generateMonthlyReport() {
+            // Get current month
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            
+            // Filter sales for current month
+            const monthlySales = sales.filter(sale => {
+                const saleDate = new Date(sale.date);
+                return saleDate.getMonth() === currentMonth && saleDate.getFullYear() === currentYear;
+            });
+            
+            if (monthlySales.length === 0) {
+                showToast('No hay ventas registradas para este mes', 'error');
+                return;
+            }
+            
+            generateSalesReport(monthlySales, 'mensual');
+        }
+
+        // Generate PDF Report
+        function generateSalesReport(salesData, reportType) {
+            // Make sure jsPDF is loaded
+            if (typeof window.jspdf === 'undefined') {
+                showToast('Error al cargar la librería PDF', 'error');
+                return;
+            }
+            
+            const { jsPDF } = window.jspdf;
+            
+            // Create new PDF document
+            const doc = new jsPDF();
+            
+            // Add title and header
+            const now = new Date();
+            const formattedDate = formatDateForDisplay(getCurrentDate());
+            const title = reportType === 'diario' ? 'Reporte Diario de Ventas' : 'Reporte Mensual de Ventas';
+            const subtitle = reportType === 'diario' 
+                ? `Fecha: ${formattedDate}`
+                : `Mes: ${now.toLocaleString('es-ES', { month: 'long' })} ${now.getFullYear()}`;
+            
+            // Add header
+            doc.setFontSize(18);
+            doc.text('Inversiones BOHEME', 105, 15, { align: 'center' });
+            doc.setFontSize(14);
+            doc.text(title, 105, 25, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(subtitle, 105, 35, { align: 'center' });
+            doc.text(`Tasa del dólar: ${dolarRate.toFixed(2)} Bs`, 105, 45, { align: 'center' });
+            
+            // Calculate totals
+            let totalUSD = 0;
+            let totalItems = 0;
+            
+            salesData.forEach(sale => {
+                totalUSD += sale.totalUSD;
+                sale.items.forEach(item => {
+                    totalItems += item.quantity;
+                });
+            });
+            
+            // Add summary
+            doc.text(`Total de ventas: ${salesData.length}`, 20, 60);
+            doc.text(`Total en USD: $${totalUSD.toFixed(2)}`, 20, 70);
+            doc.text(`Total en Bs: ${(totalUSD * dolarRate).toFixed(2)} Bs`, 20, 80);
+            doc.text(`Total de productos vendidos: ${totalItems}`, 20, 90);
+            
+            // Add sales table
+            const tableColumn = ["Fecha", "Productos", "Total ($)", "Total (Bs)"];
+            const tableRows = [];
+            
+            salesData.forEach(sale => {
+                const saleDate = formatDateForDisplay(sale.date);
+                const productCount = sale.items.reduce((sum, item) => sum + item.quantity, 0);
+                const totalBs = (sale.totalUSD * dolarRate).toFixed(2);
+                
+                tableRows.push([
+                    saleDate,
+                    productCount,
+                    `$${sale.totalUSD.toFixed(2)}`,
+                    `${totalBs} Bs`
+                ]);
+            });
+            
+            // Generate the table
+            doc.autoTable({
+                head: [tableColumn],
+                body: tableRows,
+                startY: 100,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [79, 70, 229],
+                    textColor: 255
+                },
+                alternateRowStyles: {
+                    fillColor: [240, 240, 240]
+                }
+            });
+            
+            // Add product breakdown if it's a daily report
+            if (reportType === 'diario') {
+                // Create a map to aggregate products sold
+                const productMap = new Map();
+                
+                salesData.forEach(sale => {
+                    sale.items.forEach(item => {
+                        const product = products.find(p => p.id === item.productId) || { name: 'Producto eliminado' };
+                        const key = product.name;
+                        
+                        if (productMap.has(key)) {
+                            const existing = productMap.get(key);
+                            existing.quantity += item.quantity;
+                            existing.total += item.quantity * item.price;
+                        } else {
+                            productMap.set(key, {
+                                name: product.name,
+                                quantity: item.quantity,
+                                price: item.price,
+                                total: item.quantity * item.price
+                            });
+                        }
+                    });
+                });
+                
+                // Convert map to array for table
+                const productRows = [];
+                productMap.forEach(product => {
+                    productRows.push([
+                        product.name,
+                        product.quantity,
+                        `$${product.price.toFixed(2)}`,
+                        `$${product.total.toFixed(2)}`,
+                        `${(product.total * dolarRate).toFixed(2)} Bs`
+                    ]);
+                });
+                
+                // Add products table
+                const productColumns = ["Producto", "Cantidad", "Precio ($)", "Total ($)", "Total (Bs)"];
+                
+                doc.addPage();
+                doc.setFontSize(14);
+                doc.text('Detalle de Productos Vendidos', 105, 20, { align: 'center' });
+                
+                doc.autoTable({
+                    head: [productColumns],
+                    body: productRows,
+                    startY: 30,
+                    theme: 'grid',
+                    headStyles: {
+                        fillColor: [79, 70, 229],
+                        textColor: 255
+                    },
+                    alternateRowStyles: {
+                        fillColor: [240, 240, 240]
+                    }
+                });
+            }
+            
+            // Add footer
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(10);
+                doc.text(`Página ${i} de ${pageCount}`, 105, doc.internal.pageSize.height - 10, { align: 'center' });
+                doc.text(`Generado el ${formattedDate}`, 105, doc.internal.pageSize.height - 5, { align: 'center' });
+            }
+            
+            // Save the PDF
+            const reportName = reportType === 'diario' 
+                ? `Ventas_Diarias_${getCurrentDate()}.pdf` 
+                : `Ventas_Mensuales_${now.getFullYear()}_${now.getMonth() + 1}.pdf`;
+            
+            doc.save(reportName);
+            
+            showToast(`Reporte ${reportType} generado correctamente`);
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update current date display
+            updateCurrentDateDisplay();
+            
+            // Initialize dollar rate
+            const storedRate = localStorage.getItem('dolarRate');
+            const lastUpdate = localStorage.getItem('dolarLastUpdate');
+            
+            if (storedRate) {
+                dolarRate = parseFloat(storedRate);
+                document.getElementById('dolar-value').textContent = `1 USD = ${dolarRate.toFixed(2)} Bs`;
+                
+                // Check if rate is older than 24 hours
+                if (lastUpdate) {
+                    const lastUpdateDate = new Date(lastUpdate);
+                    const now = new Date();
+                    const hoursDiff = (now - lastUpdateDate) / (1000 * 60 * 60);
+                    
+                    if (hoursDiff > 24) {
+                        fetchDolarRate();
+                    }
+                }
+            } else {
+                fetchDolarRate();
+            }
+            
+            // Render initial tables
+            renderProductsTable();
+            renderSalesTable();
+            
+            // Tab switching
+            tabButtons.productos.addEventListener('click', () => switchTab('productos'));
+            tabButtons.ventas.addEventListener('click', () => switchTab('ventas'));
+            tabButtons.inventario.addEventListener('click', () => switchTab('inventario'));
+            
+            // Refresh dollar rate
+            document.getElementById('refresh-dolar').addEventListener('click', fetchDolarRate);
+            
+            // Product search and filter
+            document.getElementById('search-product').addEventListener('input', function() {
+                const searchTerm = this.value;
+                const filterCategory = document.getElementById('category-filter').value;
+                renderProductsTable(filterCategory, searchTerm);
+            });
+            
+            document.getElementById('category-filter').addEventListener('change', function() {
+                const filterCategory = this.value;
+                const searchTerm = document.getElementById('search-product').value;
+                renderProductsTable(filterCategory, searchTerm);
+            });
+            
+            // Product modal
+            document.getElementById('add-product-btn').addEventListener('click', () => showProductModal());
+            document.getElementById('cancel-product').addEventListener('click', hideProductModal);
+            
+            document.getElementById('product-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const id = document.getElementById('product-id').value;
+                const name = document.getElementById('product-name').value;
+                const price = parseFloat(document.getElementById('product-price').value);
+                const category = document.getElementById('product-category').value;
+                const stock = parseInt(document.getElementById('product-stock').value);
+                
+                if (id) {
+                    // Update existing product
+                    const index = products.findIndex(p => p.id === parseInt(id));
+                    if (index !== -1) {
+                        products[index] = { id: parseInt(id), name, price, category, stock };
+                    }
+                } else {
+                    // Add new product
+                    const newId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+                    products.push({ id: newId, name, price, category, stock });
+                }
+                
+                localStorage.setItem('products', JSON.stringify(products));
+                renderProductsTable();
+                hideProductModal();
+                showToast(id ? 'Producto actualizado correctamente' : 'Producto agregado correctamente');
+            });
+            
+            // Inventory modal
+            document.getElementById('add-inventory-btn').addEventListener('click', showInventoryModal);
+            document.getElementById('cancel-inventory').addEventListener('click', hideInventoryModal);
+            
+            document.getElementById('inventory-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const productId = parseInt(document.getElementById('inventory-product').value);
+                const quantity = parseInt(document.getElementById('inventory-quantity').value);
+                
+                if (quantity <= 0) {
+                    showToast('La cantidad debe ser mayor a cero', 'error');
+                    return;
+                }
+                
+                // Update product stock
+                const productIndex = products.findIndex(p => p.id === productId);
+                if (productIndex !== -1) {
+                    products[productIndex].stock += quantity;
+                    localStorage.setItem('products', JSON.stringify(products));
+                    
+                    renderProductsTable();
+                    if (selectedCategory) {
+                        renderInventoryDetails(selectedCategory);
+                    }
+                    renderInventoryCards();
+                    
+                    hideInventoryModal();
+                    showToast(`Se agregaron ${quantity} unidades al inventario`);
+                }
+            });
+            
+            // Sale modal
+            document.getElementById('new-sale-btn').addEventListener('click', showSaleModal);
+            document.getElementById('cancel-sale').addEventListener('click', hideSaleModal);
+            document.getElementById('add-product-row').addEventListener('click', addProductRow);
+            
+            document.getElementById('sale-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const productSelects = document.querySelectorAll('.sale-product-select');
+                const quantities = document.querySelectorAll('.sale-product-quantity');
+                
+                const items = [];
+                let totalUSD = 0;
+                let stockError = false;
+                
+                for (let i = 0; i < productSelects.length; i++) {
+                    const productId = parseInt(productSelects[i].value);
+                    const quantity = parseInt(quantities[i].value) || 0;
+                    
+                    if (quantity > 0) {
+                        const product = products.find(p => p.id === productId);
+                        if (product) {
+                            // Check if there's enough stock
+                            if (product.stock < quantity) {
+                                showToast(`No hay suficiente stock de ${product.name}. Disponible: ${product.stock}`, 'error');
+                                stockError = true;
+                                break;
+                            }
+                            
+                            items.push({
+                                productId,
+                                quantity,
+                                price: product.price
+                            });
+                            
+                            totalUSD += product.price * quantity;
+                        }
+                    }
+                }
+                
+                if (stockError) return;
+                
+                if (items.length === 0) {
+                    showToast('Debe agregar al menos un producto', 'error');
+                    return;
+                }
+                
+                // Create new sale with current date
+                const newId = sales.length > 0 ? Math.max(...sales.map(s => s.id)) + 1 : 1;
+                const newSale = {
+                    id: newId,
+                    date: getCurrentDate(), // Use our helper function to get current date
+                    items,
+                    totalUSD
+                };
+                
+                sales.push(newSale);
+                
+                // Update product stock
+                items.forEach(item => {
+                    const productIndex = products.findIndex(p => p.id === item.productId);
+                    if (productIndex !== -1) {
+                        products[productIndex].stock -= item.quantity;
+                    }
+                });
+                
+                localStorage.setItem('sales', JSON.stringify(sales));
+                localStorage.setItem('products', JSON.stringify(products));
+                
+                renderSalesTable();
+                renderProductsTable();
+                if (selectedCategory) {
+                    renderInventoryDetails(selectedCategory);
+                }
+                renderInventoryCards();
+                
+                hideSaleModal();
+                showToast('Venta registrada correctamente');
+            });
+            
+            // Delete modal
+            document.getElementById('cancel-delete').addEventListener('click', hideDeleteModal);
+            document.getElementById('confirm-delete').addEventListener('click', deleteItem);
+            
+            // Reports dropdown
+            document.getElementById('reports-dropdown').addEventListener('click', toggleReportsMenu);
+            document.getElementById('daily-report-btn').addEventListener('click', function() {
+                toggleReportsMenu();
+                generateDailyReport();
+            });
+            document.getElementById('monthly-report-btn').addEventListener('click', function() {
+                toggleReportsMenu();
+                generateMonthlyReport();
+            });
+            
+            // Close reports dropdown when clicking outside
+            document.addEventListener('click', function(event) {
+                const dropdown = document.getElementById('reports-dropdown');
+                const menu = document.getElementById('reports-menu');
+                
+                if (!dropdown.contains(event.target) && !menu.contains(event.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9931984846f7603c',t:'MTc2MTIyNjI4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
